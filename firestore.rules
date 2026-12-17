@@ -1,0 +1,174 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidStringList(listVal, maxLen) {
+      return listVal is list &&
+             listVal.size() <= maxLen &&
+             (listVal.size() == 0 || listVal[0] is string);
+    }
+
+    function isValidSaveSlot(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.slotName is string && data.slotName.size() >= 1 && data.slotName.size() <= 50 &&
+             data.islandId is string && data.islandId.size() >= 1 && data.islandId.size() <= 40 &&
+             data.dayCount is int && data.dayCount >= 1 && data.dayCount <= 99999 &&
+             data.timeOfDay is number && data.timeOfDay >= 0 && data.timeOfDay <= 24 &&
+             data.weather is string && data.weather.size() >= 1 && data.weather.size() <= 30 &&
+             data.health is number && data.health >= 0 && data.health <= 200 &&
+             data.hunger is number && data.hunger >= 0 && data.hunger <= 100 &&
+             data.thirst is number && data.thirst >= 0 && data.thirst <= 100 &&
+             data.stamina is number && data.stamina >= 0 && data.stamina <= 100 &&
+             data.level is int && data.level >= 1 && data.level <= 100 &&
+             data.xp is int && data.xp >= 0 &&
+             data.coins is int && data.coins >= 0 &&
+             data.equippedWeaponId is string && data.equippedWeaponId.size() >= 1 && data.equippedWeaponId.size() <= 40 &&
+             data.activePetId is string && data.activePetId.size() <= 40 &&
+             data.activeVehicleId is string && data.activeVehicleId.size() <= 40 &&
+             data.activeBoatId is string && data.activeBoatId.size() <= 40 &&
+             isValidStringList(data.activeCompanionIds, 4) &&
+             isValidStringList(data.unlockedIslands, 12) &&
+             isValidStringList(data.unlockedWeapons, 20) &&
+             isValidStringList(data.unlockedVehicles, 12) &&
+             isValidStringList(data.unlockedBoats, 12) &&
+             isValidStringList(data.completedMissions, 250) &&
+             data.resources is map && data.resources.size() <= 25 &&
+             data.weaponLevels is map && data.weaponLevels.size() <= 20 &&
+             data.vehicleStatus is map && data.vehicleStatus.size() <= 12 &&
+             data.boatStatus is map && data.boatStatus.size() <= 12 &&
+             data.companions is map && data.companions.size() <= 12 &&
+             data.pets is map && data.pets.size() <= 12 &&
+             data.buildings is map && data.buildings.size() <= 20 &&
+             data.activeMissionId is string && data.activeMissionId.size() <= 50 &&
+             data.activeMissionProgress is int && data.activeMissionProgress >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function saveSlotKeys() {
+      return [
+        'userId', 'slotName', 'islandId', 'dayCount', 'timeOfDay', 'weather',
+        'health', 'hunger', 'thirst', 'stamina', 'level', 'xp', 'coins',
+        'equippedWeaponId', 'activePetId', 'activeVehicleId', 'activeBoatId',
+        'activeCompanionIds', 'unlockedIslands', 'unlockedWeapons',
+        'unlockedVehicles', 'unlockedBoats', 'completedMissions',
+        'resources', 'weaponLevels', 'vehicleStatus', 'boatStatus',
+        'companions', 'pets', 'buildings', 'activeMissionId',
+        'activeMissionProgress', 'createdAt', 'updatedAt'
+      ];
+    }
+
+    match /users/{userId}/saves/{saveId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(saveId);
+      allow create: if isOwner(userId) &&
+                       isValidId(saveId) &&
+                       incoming().keys().hasAll(saveSlotKeys()) &&
+                       incoming().keys().hasOnly(saveSlotKeys()) &&
+                       isValidSaveSlot(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(saveId) &&
+                       isValidSaveSlot(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'slotName', 'islandId', 'dayCount', 'timeOfDay', 'weather',
+                         'health', 'hunger', 'thirst', 'stamina', 'level', 'xp', 'coins',
+                         'equippedWeaponId', 'activePetId', 'activeVehicleId', 'activeBoatId',
+                         'activeCompanionIds', 'unlockedIslands', 'unlockedWeapons',
+                         'unlockedVehicles', 'unlockedBoats', 'completedMissions',
+                         'resources', 'weaponLevels', 'vehicleStatus', 'boatStatus',
+                         'companions', 'pets', 'buildings', 'activeMissionId',
+                         'activeMissionProgress', 'updatedAt'
+                       ]);
+      allow delete: if isOwner(userId) && isValidId(saveId);
+    }
+
+    function isValidExpedition(data) {
+      return data.hostUid is string && data.hostUid.size() >= 1 && data.hostUid.size() <= 128 &&
+             data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 50 &&
+             data.roomCode is string && data.roomCode.size() >= 4 && data.roomCode.size() <= 12 &&
+             data.islandId is string && data.islandId.size() >= 1 && data.islandId.size() <= 40 &&
+             data.missionTitle is string && data.missionTitle.size() >= 1 && data.missionTitle.size() <= 80 &&
+             data.status in ['waiting', 'active', 'completed'] &&
+             data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 4 &&
+             data.memberUids[0] is string &&
+             data.memberNames is map && data.memberNames.size() >= 1 && data.memberNames.size() <= 4 &&
+             isValidStringList(data.readyUids, 4) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function expeditionKeys() {
+      return [
+        'hostUid', 'hostName', 'roomCode', 'islandId', 'missionTitle',
+        'status', 'memberUids', 'memberNames', 'readyUids', 'createdAt', 'updatedAt'
+      ];
+    }
+
+    match /expeditions/{expeditionId} {
+      allow list: if isSignedIn() && (
+        request.auth.uid in resource.data.memberUids ||
+        resource.data.status == 'waiting'
+      );
+      allow get: if isSignedIn() && isValidId(expeditionId) && (
+        request.auth.uid in existing().memberUids ||
+        existing().status == 'waiting'
+      );
+      allow create: if isSignedIn() &&
+                       isValidId(expeditionId) &&
+                       incoming().keys().hasAll(expeditionKeys()) &&
+                       incoming().keys().hasOnly(expeditionKeys()) &&
+                       incoming().hostUid == request.auth.uid &&
+                       request.auth.uid in incoming().memberUids &&
+                       incoming().status == 'waiting' &&
+                       isValidExpedition(incoming());
+      allow update: if isSignedIn() &&
+                       isValidId(expeditionId) &&
+                       existing().status != 'completed' &&
+                       isValidExpedition(incoming()) &&
+                       incoming().hostUid == existing().hostUid &&
+                       incoming().roomCode == existing().roomCode &&
+                       incoming().createdAt == existing().createdAt && (
+                         // Action 1: Join waiting lobby
+                         (existing().status == 'waiting' &&
+                          incoming().status == 'waiting' &&
+                          request.auth.uid in incoming().memberUids &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'memberNames', 'updatedAt'])) ||
+                         // Action 2: Member updates readiness or leaves
+                         (request.auth.uid in existing().memberUids &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['readyUids', 'memberUids', 'memberNames', 'updatedAt'])) ||
+                         // Action 3: Host updates expedition target or advances status
+                         (existing().hostUid == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['islandId', 'missionTitle', 'status', 'updatedAt']))
+                       );
+      allow delete: if isSignedIn() &&
+                       isValidId(expeditionId) &&
+                       existing().hostUid == request.auth.uid;
+    }
+  }
+}

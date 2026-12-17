@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">Lost Island</string>
+    <string name="game_subtitle">THE UNKNOWN FRONTIER</string>
+    <string name="sign_in_phone">Send Verification Code</string>
+    <string name="sign_in_tagline">Sign in with your phone number to sync your survival camp, pets, fleet, and co-op expeditions.</string>
+    <string name="sign_out">Sign Out</string>
+</resources>

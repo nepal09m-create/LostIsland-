@@ -1,0 +1,87 @@
+{
+  "entities": {
+    "SaveSlot": {
+      "title": "SaveSlot",
+      "description": "Full cloud survival progression snapshot for a player save slot.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "slotName": { "type": "string", "description": "Display name of the save slot" },
+        "islandId": { "type": "string", "description": "Current island identifier" },
+        "dayCount": { "type": "integer", "description": "Current survival day number" },
+        "timeOfDay": { "type": "number", "description": "In-game 24-hour clock value (0..24)" },
+        "weather": { "type": "string", "description": "Current weather state" },
+        "health": { "type": "number", "description": "Player health points" },
+        "hunger": { "type": "number", "description": "Player hunger meter (0..100)" },
+        "thirst": { "type": "number", "description": "Player thirst meter (0..100)" },
+        "stamina": { "type": "number", "description": "Player stamina meter (0..100)" },
+        "level": { "type": "integer", "description": "Survivor level" },
+        "xp": { "type": "integer", "description": "Accumulated experience points" },
+        "coins": { "type": "integer", "description": "Salvaged frontier credits/relics" },
+        "equippedWeaponId": { "type": "string", "description": "Currently equipped weapon ID" },
+        "activePetId": { "type": "string", "description": "Currently deployed pet ID" },
+        "activeVehicleId": { "type": "string", "description": "Active land/air vehicle ID" },
+        "activeBoatId": { "type": "string", "description": "Active watercraft ID" },
+        "activeCompanionIds": { "type": "array", "description": "Active squad companion IDs (max 4)" },
+        "unlockedIslands": { "type": "array", "description": "Unlocked island IDs" },
+        "unlockedWeapons": { "type": "array", "description": "Unlocked weapon IDs" },
+        "unlockedVehicles": { "type": "array", "description": "Unlocked vehicle IDs" },
+        "unlockedBoats": { "type": "array", "description": "Unlocked boat IDs" },
+        "completedMissions": { "type": "array", "description": "Completed mission IDs" },
+        "resources": { "type": "object", "description": "Resource inventory counts by key" },
+        "weaponLevels": { "type": "object", "description": "Weapon upgrade levels by weapon ID" },
+        "vehicleStatus": { "type": "object", "description": "Vehicle condition and fuel map by vehicle ID" },
+        "boatStatus": { "type": "object", "description": "Boat hull and fuel map by boat ID" },
+        "companions": { "type": "object", "description": "Companion friendship, recruitment, and task map" },
+        "pets": { "type": "object", "description": "Pet tamed, custom name, bond, and command map" },
+        "buildings": { "type": "object", "description": "Base building levels by building ID" },
+        "activeMissionId": { "type": "string", "description": "Active tracked mission ID" },
+        "activeMissionProgress": { "type": "integer", "description": "Progress count on active mission" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on last update" }
+      },
+      "required": [
+        "userId", "slotName", "islandId", "dayCount", "timeOfDay", "weather",
+        "health", "hunger", "thirst", "stamina", "level", "xp", "coins",
+        "equippedWeaponId", "activePetId", "activeVehicleId", "activeBoatId",
+        "activeCompanionIds", "unlockedIslands", "unlockedWeapons",
+        "unlockedVehicles", "unlockedBoats", "completedMissions",
+        "resources", "weaponLevels", "vehicleStatus", "boatStatus",
+        "companions", "pets", "buildings", "activeMissionId",
+        "activeMissionProgress", "createdAt", "updatedAt"
+      ]
+    },
+    "ExpeditionLobby": {
+      "title": "ExpeditionLobby",
+      "description": "Multiplayer-ready co-op expedition squad lobby for island missions.",
+      "type": "object",
+      "properties": {
+        "hostUid": { "type": "string", "description": "Host player Firebase Auth UID" },
+        "hostName": { "type": "string", "description": "Host display name" },
+        "roomCode": { "type": "string", "description": "Short join code" },
+        "islandId": { "type": "string", "description": "Target expedition island ID" },
+        "missionTitle": { "type": "string", "description": "Target expedition mission title" },
+        "status": { "type": "string", "enum": ["waiting", "active", "completed"] },
+        "memberUids": { "type": "array", "description": "List of squad member UIDs (1..4)" },
+        "memberNames": { "type": "object", "description": "Map of member UID to display name" },
+        "readyUids": { "type": "array", "description": "List of ready member UIDs" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "hostUid", "hostName", "roomCode", "islandId", "missionTitle",
+        "status", "memberUids", "memberNames", "readyUids", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/saves/{saveId}": {
+      "schema": { "$ref": "#/entities/SaveSlot" },
+      "description": "User-isolated survival game save slots."
+    },
+    "/expeditions/{expeditionId}": {
+      "schema": { "$ref": "#/entities/ExpeditionLobby" },
+      "description": "Co-op multiplayer expedition rooms."
+    }
+  }
+}

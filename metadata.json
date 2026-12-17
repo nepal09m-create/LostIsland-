@@ -1,0 +1,6 @@
+{
+  "name": "Lost Island",
+  "description": "Open-world 3D survival adventure across uncharted islands with companions, pets, vehicles, boats, base building, and dynamic missions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
